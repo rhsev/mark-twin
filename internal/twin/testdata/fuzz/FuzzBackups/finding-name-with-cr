@@ -1,0 +1,4 @@
+go test fuzz v1
+string("0000-00-00_000000\r")
+int64(1790000000)
+string("0")

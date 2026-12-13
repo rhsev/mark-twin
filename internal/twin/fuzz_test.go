@@ -27,7 +27,8 @@ import (
 // while it shortens an input it wants to keep.
 //
 // An input that fails is written to testdata/fuzz and runs with every
-// `go test` from then on.
+// `go test` from then on. The files named finding-* there are the inputs of
+// five errors the first runs found; all are fixed.
 //
 // No target starts a program or opens a connection. twin reads sync-files
 // through `grubber extract`, so the targets start where twin takes over: at
@@ -38,25 +39,6 @@ import (
 // Left out, because they only work against a real program or host: RunJob,
 // RenderJob with a Cmd, DetectDrift, the ssh calls in remote.go and the
 // remote half of ListBackups and RemoveBackups.
-
-// Findings. A target skips the inputs of a finding until it is fixed; the
-// input that showed it stays in testdata/fuzz. With TWIN_FUZZ_FINDINGS=1 in
-// the environment nothing is skipped, and `go test` fails at each of them.
-const (
-	// ListBackups trims the name of a directory before it checks it. A
-	// directory " 2025-06-01_000000" is listed as the run "2025-06-01_000000",
-	// which is not there or is listed a second time. twin prune then reports a
-	// removal that removes nothing.
-	// Input: testdata/fuzz/FuzzBackups/finding-padded-name
-	findingPaddedName = "finding: a directory whose name is a stamp with blanks around it is listed as a run"
-)
-
-func skipFinding(t *testing.T, finding string) {
-	t.Helper()
-	if os.Getenv("TWIN_FUZZ_FINDINGS") == "" {
-		t.Skip(finding)
-	}
-}
 
 // fuzzTree is a small source and target tree below TempDir.
 type fuzzTree struct{ root, src, tgt string }
@@ -957,12 +939,6 @@ func FuzzBackups(f *testing.F) {
 			return out
 		}
 		before := listing()
-		for name := range before {
-			if trimmed := strings.TrimSpace(name); trimmed != name && stampName.MatchString(trimmed) {
-				skipFinding(t, findingPaddedName)
-			}
-		}
-
 		runs, err := ListBackups(target)
 		if err != nil {
 			t.Fatalf("ListBackups: %v", err)

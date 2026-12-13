@@ -55,7 +55,9 @@ func ListBackups(target string) ([]string, error) {
 			}
 			return nil, fmt.Errorf("ssh %s: %s", host, lastLine(stderr.String()))
 		}
-		names = strings.Split(out.String(), "\n")
+		for _, n := range strings.Split(out.String(), "\n") {
+			names = append(names, strings.TrimSuffix(n, "\r"))
+		}
 	} else {
 		entries, err := os.ReadDir(BackupDir(target))
 		if os.IsNotExist(err) {
@@ -70,9 +72,11 @@ func ListBackups(target string) ([]string, error) {
 			}
 		}
 	}
+	// The name counts as it stands: a directory " 2026-01-01_120000" is
+	// not a run, and trimming it would list a run that is not there.
 	var runs []string
 	for _, n := range names {
-		if n = strings.TrimSpace(n); stampName.MatchString(n) {
+		if stampName.MatchString(n) {
 			runs = append(runs, n)
 		}
 	}
