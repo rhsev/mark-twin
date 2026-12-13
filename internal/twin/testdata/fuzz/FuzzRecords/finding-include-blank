@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("[{\"Active\": 1, \"Program\": \"bin\", \"Path\": \"bin\", \"Include\": \"flink, Skripte /\", \"Source\": \"/s\", \"Target\": \"/t\"}]")

@@ -1,0 +1,4 @@
+go test fuzz v1
+string("2025-06-01_000000\n2025-06-01_000000 \nfile.txt\n")
+int64(0)
+string("keep")

@@ -1,0 +1,8 @@
+go test fuzz v1
+string("bin")
+string("")
+string("")
+string("")
+string("flink, Skripte /")
+string("")
+byte('"')

@@ -1,0 +1,2 @@
+go test fuzz v1
+string("/a\t99999999999999999999\n")
