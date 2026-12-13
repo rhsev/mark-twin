@@ -366,7 +366,7 @@ func digest(p string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
@@ -384,7 +384,7 @@ func LocalMD5(p string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := md5.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", false
@@ -430,7 +430,7 @@ func IsText(p string) bool {
 	if err != nil {
 		return false
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	buf := make([]byte, 8192)
 	n, err := f.Read(buf)
 	if err != nil && err != io.EOF {

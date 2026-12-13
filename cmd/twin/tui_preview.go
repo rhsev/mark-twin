@@ -57,9 +57,9 @@ func renderVia(job *twin.Job, tool func(path string) ([]byte, error)) string {
 	if err != nil {
 		return compact
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }()
 	if _, err := f.WriteString(compact); err != nil {
-		f.Close()
+		_ = f.Close() // the plain excerpt is shown instead
 		return compact
 	}
 	f.Close()

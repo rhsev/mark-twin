@@ -9,7 +9,9 @@ import (
 
 func TestConfigErrors(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "cfg.yaml")
-	os.WriteFile(f, []byte("key: [unclosed\n"), 0o644)
+	if err := os.WriteFile(f, []byte("key: [unclosed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("TWIN_CONFIG", f)
 	if _, err := LoadConfig(); err == nil || !strings.Contains(err.Error(), "config syntax error") {
 		t.Errorf("invalid yaml: %v", err)
@@ -28,7 +30,9 @@ func TestConfig(t *testing.T) {
 	}
 
 	f := filepath.Join(t.TempDir(), "cfg.yaml")
-	os.WriteFile(f, []byte("sync_dir: /x\nglobal_excludes: [foo]\n"), 0o644)
+	if err := os.WriteFile(f, []byte("sync_dir: /x\nglobal_excludes: [foo]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("TWIN_CONFIG", f)
 	cfg, err := LoadConfig()
 	if err != nil || cfg.SyncDir != "/x" || !eq(cfg.GlobalExcludes, []string{"foo"}) {

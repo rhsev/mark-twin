@@ -224,7 +224,7 @@ func RunJob(cfg *Config, job *Job, dryRun, force bool) (bool, string, bool) {
 		if err != nil {
 			return false, err.Error(), false
 		}
-		defer os.RemoveAll(empty)
+		defer func() { _ = os.RemoveAll(empty) }()
 		last := len(args) - 1
 		stand := joinPath(empty, filepath.Base(tgt))
 		if strings.HasSuffix(args[last], "/") {

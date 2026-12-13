@@ -139,13 +139,25 @@ func fileJobFor(t *testing.T, offset time.Duration, srcContent, tgtContent strin
 	t.Helper()
 	dir := t.TempDir()
 	src, tgt := filepath.Join(dir, "src"), filepath.Join(dir, "tgt")
-	os.MkdirAll(src, 0o755)
-	os.MkdirAll(tgt, 0o755)
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(tgt, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now()
-	os.WriteFile(filepath.Join(src, "a"), []byte(srcContent), 0o644)
-	os.WriteFile(filepath.Join(tgt, "a"), []byte(tgtContent), 0o644)
-	os.Chtimes(filepath.Join(src, "a"), now, now)
-	os.Chtimes(filepath.Join(tgt, "a"), now.Add(offset), now.Add(offset))
+	if err := os.WriteFile(filepath.Join(src, "a"), []byte(srcContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tgt, "a"), []byte(tgtContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(src, "a"), now, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(tgt, "a"), now.Add(offset), now.Add(offset)); err != nil {
+		t.Fatal(err)
+	}
 	return mustBuild(t, withRecord(map[string]any{"Path": "a", "Source": src, "Target": tgt}))
 }
 
@@ -165,11 +177,19 @@ func TestScannerConflicts(t *testing.T) {
 
 	dir := t.TempDir()
 	src, tgt := filepath.Join(dir, "src", "d"), filepath.Join(dir, "tgt", "d")
-	os.MkdirAll(src, 0o755)
-	os.MkdirAll(tgt, 0o755)
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(tgt, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now()
-	os.Chtimes(src, now.Add(-time.Hour), now.Add(-time.Hour))
-	os.Chtimes(tgt, now, now) // target dir "newer", as after every sync
+	if err := os.Chtimes(src, now.Add(-time.Hour), now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(tgt, now, now); err != nil { // target dir "newer", as after every sync
+		t.Fatal(err)
+	}
 	d := mustBuild(t, withRecord(map[string]any{"Path": "d", "Source": filepath.Dir(src), "Target": filepath.Dir(tgt)}))
 	if !d.Directory || d.Conflict || d.Status() != StatusUnverified {
 		t.Errorf("directory job never conflicts on mtime: %+v", d)
@@ -188,7 +208,9 @@ func TestScannerResolveFileArg(t *testing.T) {
 		t.Errorf("absolute dir: %q %q", scan, filter)
 	}
 	f := filepath.Join(dir, "twin-x.md")
-	os.WriteFile(f, nil, 0o644)
+	if err := os.WriteFile(f, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if scan, filter, _ := ResolveFileArg(f); scan != dir || filter != "twin-x.md" {
 		t.Errorf("absolute file: %q %q", scan, filter)
 	}
@@ -279,9 +301,13 @@ func hostConfig() *Config {
 func renderJobFor(t *testing.T, template string, target *string) *Job {
 	t.Helper()
 	d := t.TempDir()
-	os.WriteFile(filepath.Join(d, "t.conf"), []byte(template), 0o644)
+	if err := os.WriteFile(filepath.Join(d, "t.conf"), []byte(template), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if target != nil {
-		os.WriteFile(filepath.Join(d, "out.conf"), []byte(*target), 0o644)
+		if err := os.WriteFile(filepath.Join(d, "out.conf"), []byte(*target), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	vars, _ := hostConfig().VarMap()
 	j, err := BuildJob(map[string]any{

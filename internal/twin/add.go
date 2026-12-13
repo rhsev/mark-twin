@@ -256,7 +256,7 @@ func RunAdd(cfg *Config, args []string, p *Prompter) (*AddResult, error) {
 		return nil, err
 	}
 	if _, err := f.WriteString(block); err != nil {
-		f.Close()
+		_ = f.Close() // the error returned below is the one that counts
 		return nil, err
 	}
 	f.Close()

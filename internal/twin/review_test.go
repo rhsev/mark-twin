@@ -19,8 +19,12 @@ func dirPair(t *testing.T) *Job {
 	t.Helper()
 	d := t.TempDir()
 	src, tgt := filepath.Join(d, "src"), filepath.Join(d, "tgt")
-	os.MkdirAll(filepath.Join(src, "x"), 0o755)
-	os.MkdirAll(filepath.Join(tgt, "x"), 0o755)
+	if err := os.MkdirAll(filepath.Join(src, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(tgt, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	return &Job{Program: "p", Path: "x", Active: 1, Source: src, Target: tgt,
 		SourceExists: true, TargetExists: true, Directory: true}
 }

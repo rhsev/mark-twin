@@ -116,7 +116,9 @@ func TestPreview(t *testing.T) {
 
 	md := "---\nActive: 1\n---\nIntro text.\n\n## Section A\n\n```yaml\nProgram: foo\nPath: .config/foo\n```\n"
 	p := filepath.Join(t.TempDir(), "s.md")
-	os.WriteFile(p, []byte(md), 0o644)
+	if err := os.WriteFile(p, []byte(md), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	out := ExtractCompact(p, ".config/foo")
 	for _, want := range []string{"Active: 1", "Section A", "Path: .config/foo", "Intro text."} {
 		if !strings.Contains(out, want) {
@@ -126,7 +128,9 @@ func TestPreview(t *testing.T) {
 	if ExtractCompact("/no/such/file.md", "foo") != "" {
 		t.Error("missing file returns empty")
 	}
-	os.WriteFile(p, []byte("---\nActive: 1\n---\n## A\n\n```yaml\nPath: other\n```\n"), 0o644)
+	if err := os.WriteFile(p, []byte("---\nActive: 1\n---\n## A\n\n```yaml\nPath: other\n```\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	out = ExtractCompact(p, "nonexistent")
 	if !strings.Contains(out, "Active: 1") || strings.Contains(out, "other") {
 		t.Errorf("no matching block:\n%s", out)
@@ -152,8 +156,12 @@ func TestJournal(t *testing.T) {
 		RecordJournal(job, true, false, "")
 	}
 	f, _ := os.OpenFile(LogPath(), os.O_APPEND|os.O_WRONLY, 0o644)
-	f.WriteString("not json\n")
-	f.Close()
+	if _, err := f.WriteString("not json\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if got := len(JournalTail(2)); got != 1 { // 2 lines: garbage + 1 valid
 		t.Errorf("tail limits and survives garbage: %d", got)
 	}
@@ -170,7 +178,9 @@ func TestJournal(t *testing.T) {
 func writeSyncfile(t *testing.T, dir, name, source, target string) string {
 	t.Helper()
 	p := filepath.Join(dir, name)
-	os.WriteFile(p, []byte("---\nActive: 1\nSource: "+source+"\nTarget: "+target+"\n---\n"), 0o644)
+	if err := os.WriteFile(p, []byte("---\nActive: 1\nSource: "+source+"\nTarget: "+target+"\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	return p
 }
 
@@ -182,7 +192,9 @@ func TestAddHelpers(t *testing.T) {
 		t.Errorf("frontmatter parsed and substituted: %v %v", fm, err)
 	}
 	plain := filepath.Join(dir, "plain.md")
-	os.WriteFile(plain, []byte("# just markdown\n"), 0o644)
+	if err := os.WriteFile(plain, []byte("# just markdown\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if fm, _ := Frontmatter(plain, nil); fm != nil {
 		t.Error("nil without frontmatter")
 	}
@@ -208,8 +220,12 @@ func TestAddHelpers(t *testing.T) {
 	}
 
 	edir := t.TempDir()
-	os.MkdirAll(filepath.Join(edir, ".git"), 0o755)
-	os.MkdirAll(filepath.Join(edir, "node_modules"), 0o755)
+	if err := os.MkdirAll(filepath.Join(edir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(edir, "node_modules"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if got := SuggestExcludes(edir); !eq(got, []string{".git/", "node_modules/"}) {
 		t.Errorf("suggest excludes: %v", got)
 	}

@@ -203,7 +203,9 @@ func TestRenderJob(t *testing.T) {
 
 	d := t.TempDir()
 	src := filepath.Join(d, "t.conf")
-	os.WriteFile(src, []byte("home={{dst.home}}\n"), 0o644)
+	if err := os.WriteFile(src, []byte("home={{dst.home}}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tgt := filepath.Join(d, "out", "t.conf")
 	ok, _, changed := RunJob(cfg, renderJob(src, tgt, ""), false, false)
 	got, _ := os.ReadFile(tgt)
@@ -213,9 +215,13 @@ func TestRenderJob(t *testing.T) {
 
 	d = t.TempDir()
 	src = filepath.Join(d, "t.conf")
-	os.WriteFile(src, []byte("home=/book-home\n"), 0o644)
+	if err := os.WriteFile(src, []byte("home=/book-home\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tgt = filepath.Join(d, "t.conf.out")
-	os.WriteFile(tgt, []byte("home=/book-home\n"), 0o644)
+	if err := os.WriteFile(tgt, []byte("home=/book-home\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	j := renderJob(src, tgt, "")
 	j.TargetExists = true
 	ok, out, changed := RunJob(cfg, j, false, false)
@@ -231,14 +237,18 @@ func TestRenderJob(t *testing.T) {
 
 	d = t.TempDir()
 	src = filepath.Join(d, "t.conf")
-	os.WriteFile(src, []byte("x={{unknown.var}}\n"), 0o644)
+	if err := os.WriteFile(src, []byte("x={{unknown.var}}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if ok, out, _ := RunJob(cfg, renderJob(src, filepath.Join(d, "out.conf"), ""), false, false); ok || !strings.Contains(out, "{{unknown.var}}") {
 		t.Errorf("unknown token in content: %v %q", ok, out)
 	}
 
 	d = t.TempDir()
 	src = filepath.Join(d, "t.conf")
-	os.WriteFile(src, []byte("home={{dst.home}}\n"), 0o644)
+	if err := os.WriteFile(src, []byte("home={{dst.home}}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tgt = filepath.Join(d, "out.conf")
 	ok, out, changed = RunJob(cfg, renderJob(src, tgt, ""), true, false)
 	if !ok || changed || exists(tgt) || !strings.Contains(out, "dry-run") {
@@ -247,7 +257,9 @@ func TestRenderJob(t *testing.T) {
 
 	d = t.TempDir()
 	src = filepath.Join(d, "t.conf")
-	os.WriteFile(src, []byte("x={{dst.home}}\n"), 0o644)
+	if err := os.WriteFile(src, []byte("x={{dst.home}}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tgt = filepath.Join(d, "out.conf")
 	flag := filepath.Join(d, "cmd-ran")
 	j = renderJob(src, tgt, "touch "+flag)
@@ -255,7 +267,9 @@ func TestRenderJob(t *testing.T) {
 	if !exists(flag) {
 		t.Error("cmd should run on change")
 	}
-	os.Remove(flag)
+	if err := os.Remove(flag); err != nil {
+		t.Fatal(err)
+	}
 	RunJob(cfg, j, false, false)
 	if exists(flag) {
 		t.Error("cmd should be skipped when unchanged")
@@ -339,7 +353,7 @@ func TestIncludeRealRsync(t *testing.T) {
 		t.Fatalf("sync failed: %s", msg)
 	}
 	var got []string
-	filepath.WalkDir(filepath.Join(tgt, "bin"), func(p string, d os.DirEntry, err error) error {
+	_ = filepath.WalkDir(filepath.Join(tgt, "bin"), func(p string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			rel, _ := filepath.Rel(filepath.Join(tgt, "bin"), p)
 			got = append(got, rel)
