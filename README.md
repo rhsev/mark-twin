@@ -293,6 +293,8 @@ Field names are capitalised English. An unknown key is ignored silently and a
 missing `Active` counts as `0`, so a typo shows up as an entry that never syncs
 rather than as an error. A list where a single value belongs
 (`Exclude: [a, b]` instead of `Exclude: a, b`) is an error that names the block.
+So is a `..` in `Path` or `Target-Path`, which would lead out of `Source` or
+`Target`.
 
 | Field | Where | Meaning |
 |---|---|---|
