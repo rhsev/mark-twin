@@ -43,12 +43,6 @@ import (
 // input that showed it stays in testdata/fuzz. With TWIN_FUZZ_FINDINGS=1 in
 // the environment nothing is skipped, and `go test` fails at each of them.
 const (
-	// ParseStats takes any run of digits as an epoch. One that does not fit
-	// into 64 bits reads as a time in the year 292277026596 where the comment
-	// says that only a real epoch counts as a time.
-	// Input: testdata/fuzz/FuzzRemoteAnswers/finding-huge-epoch
-	findingHugeEpoch = "finding: digits beyond a 64-bit epoch read as a time"
-
 	// ListBackups trims the name of a directory before it checks it. A
 	// directory " 2025-06-01_000000" is listed as the run "2025-06-01_000000",
 	// which is not there or is listed a second time. twin prune then reports a
@@ -830,8 +824,8 @@ func FuzzRemoteAnswers(f *testing.F) {
 					t.Errorf("%q: epoch %q read as %v", p, m, st.Mtime)
 				}
 			case digits:
-				// More digits than an epoch can have.
-				skipFinding(t, findingHugeEpoch)
+				// More digits than an epoch can have
+				// (testdata/fuzz/FuzzRemoteAnswers/finding-huge-epoch).
 				if !st.Exists || st.Mtime != nil {
 					t.Errorf("%q: %q is no epoch and reads as %v", p, m, st.Mtime)
 				}

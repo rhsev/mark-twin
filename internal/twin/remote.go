@@ -134,7 +134,8 @@ func StatPaths(host string, paths []string) (map[string]RemoteStat, error) {
 
 var digitsOnly = regexp.MustCompile(`^\d+$`)
 
-// ParseStats reads StatScript output. Only a real epoch counts as a time.
+// ParseStats reads StatScript output. Only a real epoch counts as a time:
+// digits that do not fit one are an unknown mtime.
 func ParseStats(out string) map[string]RemoteStat {
 	result := map[string]RemoteStat{}
 	for _, line := range strings.Split(out, "\n") {
@@ -146,7 +147,11 @@ func ParseStats(out string) map[string]RemoteStat {
 		case m == "-":
 			result[path] = RemoteStat{}
 		case digitsOnly.MatchString(m):
-			n, _ := strconv.ParseInt(m, 10, 64)
+			n, err := strconv.ParseInt(m, 10, 64)
+			if err != nil {
+				result[path] = RemoteStat{Exists: true}
+				continue
+			}
 			t := time.Unix(n, 0)
 			result[path] = RemoteStat{Exists: true, Mtime: &t}
 		default:
