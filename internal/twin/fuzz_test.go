@@ -56,13 +56,6 @@ const (
 	// Input: testdata/fuzz/FuzzBackups/finding-padded-name
 	findingPaddedName = "finding: a directory whose name is a stamp with blanks around it is listed as a run"
 
-	// IncludeList drops the slashes at the ends of an entry after it trimmed
-	// the blanks, so "Skripte /" becomes "Skripte " and its filter matches
-	// nothing. The entry is then missing on the target.
-	// Inputs: testdata/fuzz/FuzzBuildJob/finding-include-blank,
-	// testdata/fuzz/FuzzRecords/finding-include-blank
-	findingIncludeBlank = "finding: an Include entry keeps a blank next to a slash it lost"
-
 	// IsRemote takes "::" and ":a:/x" as ssh targets, and SplitRemote cuts at
 	// the first colon, so the host is empty.
 	// Input: testdata/fuzz/FuzzRemoteTarget/finding-empty-host
@@ -165,11 +158,6 @@ func checkJob(t *testing.T, tr fuzzTree, j *Job) {
 	// Include on a file Path is refused at scan time.
 	if len(j.Includes) > 0 && j.SourceExists && !j.Directory {
 		t.Errorf("Include on a file Path: %q", j.Path)
-	}
-	for _, e := range j.Includes {
-		if e != strings.TrimSpace(e) {
-			skipFinding(t, findingIncludeBlank)
-		}
 	}
 	for _, list := range [][]string{j.Excludes, j.Owned, j.Includes} {
 		for _, e := range list {
@@ -634,8 +622,8 @@ func FuzzLists(f *testing.F) {
 		}
 		incs := IncludeList(value)
 		for _, e := range incs {
-			if e == "" || strings.HasPrefix(e, "/") || strings.HasSuffix(e, "/") {
-				t.Errorf("Include entry is empty or keeps a slash at an end: %q", e)
+			if e == "" || strings.HasPrefix(e, "/") || strings.HasSuffix(e, "/") || e != strings.TrimSpace(e) {
+				t.Errorf("Include entry is empty or keeps a slash or a blank at an end: %q", e)
 			}
 		}
 		// Skripte, Skripte/ and /Skripte name the same thing.

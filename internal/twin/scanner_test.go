@@ -356,9 +356,9 @@ func TestBuildJobInclude(t *testing.T) {
 		t.Fatal(err)
 	}
 	write(t, d, "file.md", "x")
-	j := mustBuild(t, withRecord(map[string]any{"Source": d, "Path": "bin", "Include": "flink, Skripte/, /lib, /"}))
-	if strings.Join(j.Includes, "|") != "flink|Skripte|lib" {
-		t.Errorf("slashes trimmed, bare / dropped: %q", j.Includes)
+	j := mustBuild(t, withRecord(map[string]any{"Source": d, "Path": "bin", "Include": "flink, Skripte/, /lib, /, tools /, / x"}))
+	if strings.Join(j.Includes, "|") != "flink|Skripte|lib|tools|x" {
+		t.Errorf("slashes and the blanks next to them trimmed, bare / dropped: %q", j.Includes)
 	}
 	if j := mustBuild(t, withRecord(map[string]any{"Source": d, "Path": "bin"})); len(j.Includes) != 0 {
 		t.Errorf("no field, no positive list: %v", j.Includes)

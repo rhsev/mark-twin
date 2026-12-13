@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -587,11 +588,13 @@ func SplitList(value string) []string {
 
 // IncludeList reads the Include field: entries relative to Path, with
 // leading and trailing slashes dropped — "Skripte/" and "/Skripte" both name
-// the directory Skripte, and a bare "/" names nothing.
+// the directory Skripte, and a bare "/" names nothing. Blanks next to such a
+// slash go with it: "Skripte /" is Skripte, not "Skripte ".
 func IncludeList(value string) []string {
 	out := []string{}
+	atEnd := func(r rune) bool { return r == '/' || unicode.IsSpace(r) }
 	for _, entry := range SplitList(value) {
-		if p := strings.Trim(entry, "/"); p != "" {
+		if p := strings.TrimFunc(entry, atEnd); p != "" {
 			out = append(out, p)
 		}
 	}
