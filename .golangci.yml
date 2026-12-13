@@ -1,0 +1,30 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # Correctness and simplification checks. The style (ST) and quick-fix
+      # (QF) groups are left out.
+      checks: ["all", "-ST*", "-QF*"]
+
+  exclusions:
+    rules:
+      # The prompts of twin add go to the terminal. A prompt that could not
+      # be written shows as a failed read of the answer.
+      - path: internal/twin/add\.go
+        linters: [errcheck]
+        text: fmt\.Fprintf
+      # Three places close a file they wrote and drop the error: the
+      # sync-file after twin add appended a block, the journal, and the
+      # temporary file of the preview. Returning it would change what the
+      # commands report.
+      - path: (internal/twin/(add|journal)|cmd/twin/tui_preview)\.go
+        linters: [errcheck]
+        text: f\.Close
