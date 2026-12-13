@@ -21,10 +21,3 @@ linters:
       - path: internal/twin/add\.go
         linters: [errcheck]
         text: fmt\.Fprintf
-      # Three places close a file they wrote and drop the error: the
-      # sync-file after twin add appended a block, the journal, and the
-      # temporary file of the preview. Returning it would change what the
-      # commands report.
-      - path: (internal/twin/(add|journal)|cmd/twin/tui_preview)\.go
-        linters: [errcheck]
-        text: f\.Close

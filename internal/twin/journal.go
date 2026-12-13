@@ -66,7 +66,7 @@ func RecordJournal(job *Job, success, transferred bool, output string) {
 	}
 }
 
-func appendJournal(e JournalEntry) error {
+func appendJournal(e JournalEntry) (err error) {
 	if err := os.MkdirAll(StateDir(), 0o755); err != nil {
 		return err
 	}
@@ -74,7 +74,12 @@ func appendJournal(e JournalEntry) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	// A line the file system only takes at Close was not written.
+	defer func() {
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}()
 	data, err := MarshalJSON(e, "")
 	if err != nil {
 		return err

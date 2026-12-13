@@ -62,7 +62,10 @@ func renderVia(job *twin.Job, tool func(path string) ([]byte, error)) string {
 		_ = f.Close() // the plain excerpt is shown instead
 		return compact
 	}
-	f.Close()
+	// A file that could not be closed may be cut short.
+	if err := f.Close(); err != nil {
+		return compact
+	}
 	out, err := tool(f.Name())
 	if err != nil || len(out) == 0 {
 		return compact

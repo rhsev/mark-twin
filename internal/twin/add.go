@@ -259,7 +259,10 @@ func RunAdd(cfg *Config, args []string, p *Prompter) (*AddResult, error) {
 		_ = f.Close() // the error returned below is the one that counts
 		return nil, err
 	}
-	f.Close()
+	// A block the file system only takes at Close was not written.
+	if err := f.Close(); err != nil {
+		return nil, err
+	}
 
 	fmt.Fprintf(p.Out, "\nadded %q to %s\n", program, filepath.Base(file))
 	fmt.Fprintf(p.Out, "  %s  →  %s\n", joinPath(root, rel), joinPath(str(fm["Target"]), rel))
