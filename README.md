@@ -72,7 +72,18 @@ shows the relevant sync-file section, rendered by apex:
 
 ## Install
 
-twin is a single binary. Download the one for your platform from the
+With [Homebrew](https://brew.sh) on macOS:
+
+```bash
+brew tap rhsev/tap
+brew trust rhsev/tap
+brew install mark-twin
+```
+
+This installs `twin` and grubber. `brew trust` is needed once, because the
+formula depends on another one from the same tap.
+
+Without Homebrew: twin is a single binary. Download the one for your platform from the
 [releases](https://github.com/rhsev/mark-twin/releases) — `twin-macos-arm64`,
 `twin-macos-amd64`, `twin-linux-amd64`, `twin-linux-arm64` — and put it in
 your `PATH` as `twin`. Or, with Go installed:
