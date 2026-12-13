@@ -43,13 +43,6 @@ import (
 // input that showed it stays in testdata/fuzz. With TWIN_FUZZ_FINDINGS=1 in
 // the environment nothing is skipped, and `go test` fails at each of them.
 const (
-	// A ".." in Path or Target-Path leads out of Source or Target. The README
-	// calls Path "relative to Source" and Target-Path a "path under Target";
-	// BuildJob joins them as written. With Delete, rsync then mirrors into a
-	// directory above Target.
-	// Input: testdata/fuzz/FuzzBuildJob/finding-dotdot
-	findingDotDot = "finding: a .. in Path or Target-Path leaves Source or Target"
-
 	// ParseStats takes any run of digits as an epoch. One that does not fit
 	// into 64 bits reads as a time in the year 292277026596 where the comment
 	// says that only a real epoch counts as a time.
@@ -185,7 +178,11 @@ func checkJob(t *testing.T, tr fuzzTree, j *Job) {
 			}
 		}
 	}
-	// Path is relative to Source, Target-Path a path under Target.
+	// Path is relative to Source, Target-Path a path under Target. A ".." in
+	// either is refused (testdata/fuzz/FuzzBuildJob/finding-dotdot).
+	if hasDotDot(j.Path) || hasDotDot(j.TargetPathField) {
+		t.Errorf("a job with .. in its paths: %q %q", j.Path, j.TargetPathField)
+	}
 	if !within(j.Source, j.SourcePath()) {
 		t.Errorf("source path %q is outside Source %q", j.SourcePath(), j.Source)
 	}
@@ -314,9 +311,6 @@ func FuzzBuildJob(f *testing.F) {
 		f.Add(s.path, s.targetPath, s.exclude, s.own, s.include, s.cmd, s.flags)
 	}
 	f.Fuzz(func(t *testing.T, p, targetPath, exclude, own, include, cmd string, flags uint8) {
-		if hasDotDot(p) || hasDotDot(targetPath) {
-			skipFinding(t, findingDotDot)
-		}
 		bit := func(n uint) bool { return flags&(1<<n) != 0 }
 		remote, del, sudo, render := bit(0), bit(1), bit(2), bit(3)
 		r := map[string]any{
@@ -341,10 +335,6 @@ func FuzzBuildJob(f *testing.F) {
 			sub, err := SubstituteRecord(r, fuzzVars, recordContext(r))
 			if err != nil {
 				return nil, err
-			}
-			// A value from the config may hold a "..", too.
-			if hasDotDot(str(sub["Path"])) || hasDotDot(str(sub["Target-Path"])) {
-				skipFinding(t, findingDotDot)
 			}
 			return BuildJob(sub, fuzzVars)
 		}
@@ -453,9 +443,6 @@ func FuzzRecords(f *testing.F) {
 			if err != nil {
 				out = append(out, outcome{err: true})
 				continue
-			}
-			if hasDotDot(str(sub["Path"])) || hasDotDot(str(sub["Target-Path"])) {
-				skipFinding(t, findingDotDot)
 			}
 			j, err := BuildJob(sub, fuzzVars)
 			out = append(out, outcome{job: j, err: err != nil})

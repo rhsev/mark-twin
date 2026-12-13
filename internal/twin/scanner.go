@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -437,6 +438,15 @@ func BuildJob(r map[string]any, vars map[string]string) (*Job, error) {
 	targetPathField := fields["Target-Path"]
 	if path == "" || source == "" || target == "" {
 		return nil, nil
+	}
+
+	// Path is relative to Source and Target-Path a path under Target. A ".."
+	// leads out of them, and with Delete rsync would mirror into a directory
+	// above the target.
+	for _, f := range []string{"Path", "Target-Path"} {
+		if slices.Contains(strings.Split(fields[f], "/"), "..") {
+			return nil, fmt.Errorf("%s: %s must not contain .. (%s)", ctx, f, fields[f])
+		}
 	}
 
 	render := r["Render"] == true

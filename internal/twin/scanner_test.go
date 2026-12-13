@@ -405,3 +405,19 @@ func TestFillLocalAvailability(t *testing.T) {
 		t.Errorf("one probe per local target, none for remote: %v", calls)
 	}
 }
+
+// A ".." would lead out of Source or Target.
+func TestBuildJobRefusesDotDot(t *testing.T) {
+	for _, over := range []map[string]any{
+		{"Path": "../x"}, {"Path": "a/../../x"}, {"Path": ".."}, {"Target-Path": "../x"},
+	} {
+		if j, err := BuildJob(withRecord(over), nil); err == nil || j != nil || !strings.Contains(err.Error(), "must not contain ..") {
+			t.Errorf("%v: job %v, err %v", over, j, err)
+		}
+	}
+	for _, p := range []string{"..x", "a..b/c", "x/...", ".config/foo"} {
+		if _, err := BuildJob(withRecord(map[string]any{"Path": p}), nil); err != nil {
+			t.Errorf("%q: %v", p, err)
+		}
+	}
+}
