@@ -12,11 +12,12 @@ import (
 
 // Remote (ssh) targets are written exactly as rsync understands them:
 // "user@host:/path" or "host:/path". A target counts as remote when a colon
-// appears before the first slash. Sources stay local — twin pushes.
+// appears before the first slash, with a host in front of it. Sources stay
+// local — twin pushes.
 
 var sshOpts = []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=5"}
 
-var remotePattern = regexp.MustCompile(`^[^/]+:`)
+var remotePattern = regexp.MustCompile(`^[^/:]+:`)
 
 // IsRemote reports whether target is an ssh target.
 func IsRemote(target string) bool {

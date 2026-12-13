@@ -55,11 +55,6 @@ const (
 	// removal that removes nothing.
 	// Input: testdata/fuzz/FuzzBackups/finding-padded-name
 	findingPaddedName = "finding: a directory whose name is a stamp with blanks around it is listed as a run"
-
-	// IsRemote takes "::" and ":a:/x" as ssh targets, and SplitRemote cuts at
-	// the first colon, so the host is empty.
-	// Input: testdata/fuzz/FuzzRemoteTarget/finding-empty-host
-	findingEmptyHost = "finding: a target that starts with a colon is remote with an empty host"
 )
 
 func skipFinding(t *testing.T, finding string) {
@@ -750,17 +745,15 @@ func FuzzRemoteTarget(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, target string) {
 		remote := IsRemote(target)
-		// A target is remote when a colon stands before the first slash.
+		// A target is remote when a colon stands before the first slash and
+		// a host before the colon.
 		head, _, _ := strings.Cut(target, "/")
-		want := strings.LastIndex(head, ":") > 0
+		want := strings.Index(head, ":") > 0
 		if remote != want {
 			t.Errorf("IsRemote(%q) = %v, want %v", target, remote, want)
 		}
 		host, p := SplitRemote(target)
 		if remote {
-			if host == "" {
-				skipFinding(t, findingEmptyHost)
-			}
 			if host == "" || strings.Contains(host, "/") || strings.Contains(host, ":") || host+":"+p != target {
 				t.Errorf("SplitRemote(%q) = %q %q", target, host, p)
 			}

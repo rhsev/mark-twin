@@ -15,7 +15,7 @@ func TestRemote(t *testing.T) {
 			t.Errorf("%q must be remote", tgt)
 		}
 	}
-	for _, tgt := range []string{"/Volumes/ralf/git", "/tmp/a:b", ""} {
+	for _, tgt := range []string{"/Volumes/ralf/git", "/tmp/a:b", "", ":/srv", "::", ":a:/x"} {
 		if IsRemote(tgt) {
 			t.Errorf("%q must not be remote", tgt)
 		}
