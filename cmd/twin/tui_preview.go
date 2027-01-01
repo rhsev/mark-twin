@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	bkexec "github.com/rhsev/matterbase/basekit/exec"
 	"github.com/rhsev/matterbase/basekit/theme"
 

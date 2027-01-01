@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/mark-twin/internal/twin"
 )
@@ -61,18 +62,18 @@ func drain(cmd tea.Cmd, quit *bool, step func(tea.Msg)) {
 	}
 }
 
-func key(s string) tea.KeyMsg {
+func key(s string) tea.KeyPressMsg {
 	switch s {
 	case "enter":
-		return tea.KeyMsg{Type: tea.KeyEnter}
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "esc":
-		return tea.KeyMsg{Type: tea.KeyEsc}
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
 	case "tab":
-		return tea.KeyMsg{Type: tea.KeyTab}
+		return tea.KeyPressMsg{Code: tea.KeyTab}
 	case " ":
-		return tea.KeyMsg{Type: tea.KeySpace}
+		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 	}
-	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+	return tea.KeyPressMsg{Code: []rune(s)[0], Text: s}
 }
 
 func loaded(t *testing.T) tuiModel {
@@ -87,7 +88,7 @@ func loaded(t *testing.T) tuiModel {
 
 func TestTUIStageOne(t *testing.T) {
 	m := loaded(t)
-	view := m.View()
+	view := m.screen()
 	for _, want := range []string{"dylan", "fish", "2 programs", "repos.md"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("stage 1 view lacks %q", want)
@@ -104,7 +105,7 @@ func TestTUIEnterToggleSyncSelection(t *testing.T) {
 	if m.stage != stageJobs || m.program == nil || m.program.Name != "dylan" {
 		t.Fatalf("enter must open stage 2 for dylan, got stage %d", m.stage)
 	}
-	view := m.View()
+	view := m.screen()
 	for _, want := range []string{"server.rb", "lib", "conf", "repos.md", "home.md", "PREVIEW server.rb", "0 of 3 selected"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("stage 2 view lacks %q:\n%s", want, view)
@@ -112,7 +113,7 @@ func TestTUIEnterToggleSyncSelection(t *testing.T) {
 	}
 
 	m, _ = pump(m, key(" "))
-	if len(m.selectedJobs()) != 1 || m.selectedJobs()[0].Path != "server.rb" || !strings.Contains(m.View(), "■") {
+	if len(m.selectedJobs()) != 1 || m.selectedJobs()[0].Path != "server.rb" || !strings.Contains(m.screen(), "■") {
 		t.Errorf("space must toggle the current row")
 	}
 	m, _ = pump(m, key("a"))
@@ -250,7 +251,7 @@ func TestTUISyncProgressAndLockedKeys(t *testing.T) {
 	if act, _ := m.activity(); !strings.Contains(act, "1 of 3") || !strings.Contains(act, "server.rb") {
 		t.Errorf("activity must name the running job, got %q", act)
 	}
-	if !strings.Contains(m.View(), "ctrl+c") {
+	if !strings.Contains(m.screen(), "ctrl+c") {
 		t.Error("key hints must switch while a sync runs")
 	}
 	next, _ = m.Update(cmd())
@@ -290,15 +291,15 @@ func TestTUISyncConflictQuestion(t *testing.T) {
 	if m.run == nil || !m.run.asking || len(*calls) != 0 {
 		t.Fatal("conflicts must hold the sync at the question")
 	}
-	view := m.View()
+	view := m.screen()
 	for _, want := range []string{"target has changes of its own", "! server.rb", "overwrite and sync"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("conflict question lacks %q:\n%s", want, view)
 		}
 	}
 	m, _ = pump(m, key("d"))
-	if !strings.Contains(m.View(), "no diff available") {
-		t.Errorf("d must show the diffs in the preview:\n%s", m.View())
+	if !strings.Contains(m.screen(), "no diff available") {
+		t.Errorf("d must show the diffs in the preview:\n%s", m.screen())
 	}
 	m, _ = pump(m, key("j"))
 	if m.currentJob() != job {
@@ -308,7 +309,7 @@ func TestTUISyncConflictQuestion(t *testing.T) {
 	if m.run != nil || len(*calls) != 0 || !strings.Contains(m.status, "nothing was synced") {
 		t.Fatalf("n must abort without syncing, status %q", m.status)
 	}
-	if strings.Contains(m.View(), "target has changes of its own") {
+	if strings.Contains(m.screen(), "target has changes of its own") {
 		t.Error("after n the preview must return to the job")
 	}
 
@@ -333,7 +334,7 @@ func TestTUIInitLoadIsAccepted(t *testing.T) {
 	if len(m.programs) != 2 || m.loading {
 		t.Fatalf("Init's load result must be applied: %d programs, loading=%v", len(m.programs), m.loading)
 	}
-	if !strings.Contains(m.View(), "dylan") {
+	if !strings.Contains(m.screen(), "dylan") {
 		t.Error("table must show the loaded programs")
 	}
 }
@@ -344,7 +345,7 @@ func TestTUIDryRunShowsReportInPreview(t *testing.T) {
 	m := loaded(t)
 	m, _ = pump(m, key("enter"))
 	m, _ = pump(m, key("d"))
-	view := m.View()
+	view := m.screen()
 	if !strings.Contains(view, "dry-run") || !strings.Contains(view, "server.rb") {
 		t.Errorf("dry-run report must appear in the preview pane:\n%s", view)
 	}
@@ -357,7 +358,7 @@ func TestTUIDryRunShowsReportInPreview(t *testing.T) {
 	// The verdict survives moving away and back.
 	m, _ = pump(m, key("j"))
 	m, _ = pump(m, key("k"))
-	if view := m.View(); !strings.Contains(view, "dry-run: skipped") {
+	if view := m.screen(); !strings.Contains(view, "dry-run: skipped") {
 		t.Errorf("dry-run verdict must stay attached to the job:\n%s", view)
 	}
 }
@@ -412,7 +413,7 @@ func TestTUIEvidenceSurvivesReload(t *testing.T) {
 	if got := m.changesCell(m.program.Jobs[0]); got != "synced 2" {
 		t.Errorf("sync outcome must show on the row after reload, got %q", got)
 	}
-	view := m.View()
+	view := m.screen()
 	if !strings.Contains(view, "synced: 2 changes") || !strings.Contains(view, "synced 1 of 1 changed") {
 		t.Errorf("sync outcome must show in preview and status:\n%s", view)
 	}
@@ -482,7 +483,7 @@ func TestTUIFooterActivityAndSuggestion(t *testing.T) {
 	m.load = func(*twin.Config, string, int) tea.Cmd { return nil }
 	m.drift = func(*twin.Config, *twin.Job, int) tea.Cmd { return nil }
 	m, _ = pump(m, tea.WindowSizeMsg{Width: 140, Height: 40})
-	if act, busy := m.activity(); !busy || !strings.Contains(act, "loading") || !strings.Contains(m.View(), "loading sync-files") {
+	if act, busy := m.activity(); !busy || !strings.Contains(act, "loading") || !strings.Contains(m.screen(), "loading sync-files") {
 		t.Fatalf("the start must say it is loading: %q", act)
 	}
 	m, _ = pump(m, programsMsg{gen: m.loadGen, programs: []*twin.Program{
@@ -516,7 +517,7 @@ func TestTUIFooterActivityAndSuggestion(t *testing.T) {
 	}
 
 	m.setStatus("dry-run: nothing would change", false)
-	if view := m.View(); !strings.Contains(view, "dry-run: nothing would change") {
+	if view := m.screen(); !strings.Contains(view, "dry-run: nothing would change") {
 		t.Error("a status takes the second line")
 	}
 }
@@ -546,5 +547,40 @@ func TestOptionsGivenTwice(t *testing.T) {
 	o, err := parseSyncOpts([]string{"-p", "a", "--pattern", "b", "--file", "x", "--file", "y"})
 	if err != nil || len(o.patterns) != 2 || len(o.files) != 2 {
 		t.Errorf("%v %v", o, err)
+	}
+}
+
+// A frame taller or wider than the terminal makes it scroll.
+func TestTUIFrameFitsTheTerminal(t *testing.T) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 140, Height: 40}, {Width: 80, Height: 24}, {Width: 101, Height: 31}} {
+		m := loaded(t)
+		m, _ = pump(m, size)
+		for _, k := range []string{"", "enter", "p", "/"} {
+			if k != "" {
+				m, _ = pump(m, key(k))
+			}
+			lines := strings.Split(m.screen(), "\n")
+			if len(lines) != size.Height {
+				t.Errorf("%dx%d after %q: %d lines", size.Width, size.Height, k, len(lines))
+			}
+			for i, line := range lines {
+				if w := lipgloss.Width(line); w > size.Width {
+					t.Errorf("%dx%d after %q: line %d is %d wide", size.Width, size.Height, k, i, w)
+				}
+			}
+		}
+	}
+}
+
+func TestTUIPasteGoesToTheFilterOnly(t *testing.T) {
+	m := loaded(t)
+	m, quit := pump(m, tea.PasteMsg{Content: "q"})
+	if quit || m.filter.Value() != "" {
+		t.Fatalf("a paste outside the filter must do nothing (quit %v, filter %q)", quit, m.filter.Value())
+	}
+	m, _ = pump(m, key("/"))
+	m, _ = pump(m, tea.PasteMsg{Content: "fish"})
+	if m.filter.Value() != "fish" || strings.Contains(m.screen(), "dylan") {
+		t.Errorf("a paste must filter the list, filter is %q", m.filter.Value())
 	}
 }

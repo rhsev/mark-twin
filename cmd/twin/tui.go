@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/rhsev/matterbase/basekit/frame"
 	"github.com/rhsev/matterbase/basekit/input"
 	previewpane "github.com/rhsev/matterbase/basekit/preview"
@@ -134,7 +134,7 @@ func newTUI(cfg *twin.Config, file string, render renderer) tuiModel {
 func runTUI(cfg *twin.Config, file string) error {
 	m := newTUI(cfg, file, makeRenderer(cfg))
 	m.animate = true
-	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+	_, err := tea.NewProgram(m).Run()
 	return err
 }
 
@@ -761,8 +761,17 @@ func (m tuiModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.setFilterFocused(false)
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+
+	case tea.PasteMsg:
+		// Pasted text is no key press. Only the filter takes it.
+		if !m.filterFocused {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.filter, cmd = m.filter.Update(msg)
+		return m, cmd
 	}
 	return m, nil
 }
@@ -780,7 +789,7 @@ func (m *tuiModel) setFilterFocused(on bool) tea.Cmd {
 	return nil
 }
 
-func (m tuiModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m tuiModel) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if key == "ctrl+c" {
 		return m, tea.Quit
@@ -874,7 +883,7 @@ func (m tuiModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "esc":
 			m.leaveProgram()
 			return m, m.updatePreview()
-		case " ", "tab":
+		case "space", "tab":
 			m.toggleCurrent()
 			return m, nil
 		case "a", "ctrl+a":
@@ -936,7 +945,16 @@ func clampBox(s string, width, height int) string {
 	return lipgloss.NewStyle().MaxWidth(width).MaxHeight(max(height, 1)).Render(frame.Sanitize(s))
 }
 
-func (m tuiModel) View() string {
+// View hands the frame to Bubble Tea. The program runs on the alternate
+// screen, which the view asks for.
+func (m tuiModel) View() tea.View {
+	v := tea.NewView(m.screen())
+	v.AltScreen = true
+	return v
+}
+
+// screen builds the frame: exactly the terminal's height, never wider.
+func (m tuiModel) screen() string {
 	if m.width == 0 {
 		return ""
 	}
@@ -952,12 +970,14 @@ func (m tuiModel) View() string {
 	if m.filterFocused {
 		pane = theme.Pane
 	}
-	tableBox := pane.Width(s.TableWidth - 2).Height(s.MainHeight - 2).
+	// Width and Height of a style are the size of the whole box, border
+	// included.
+	tableBox := pane.Width(s.TableWidth).Height(s.MainHeight).
 		Render(clampBox(colorizeRows(table.View()), s.TableWidth-2, s.MainHeight-2))
 
 	var previewBox string
 	if m.prev.Visible() && s.PreviewWidth > 0 {
-		previewBox = theme.Pane.Width(s.PreviewWidth - 2).Height(s.MainHeight - 2).
+		previewBox = theme.Pane.Width(s.PreviewWidth).Height(s.MainHeight).
 			Render(clampBox(m.prev.View(), s.PreviewWidth-2, s.MainHeight-2))
 	}
 	main := frame.JoinRow("", tableBox, previewBox)
