@@ -92,6 +92,10 @@ your `PATH` as `twin`. Or, with Go installed:
 go install github.com/rhsev/mark-twin/cmd/twin@latest
 ```
 
+From 1.7.0 on, the macOS binaries are signed with a Developer ID and notarized
+by Apple. They start without clearing the quarantine flag. On the first start
+macOS checks the notarization online.
+
 Plus [grubber](https://github.com/rhsev/grubber/releases), a small Go binary —
 download it and put it in your `PATH`. `rsync` ships with macOS.
 
