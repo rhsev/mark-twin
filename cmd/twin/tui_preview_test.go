@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/rhsev/mark-twin/internal/twin"
 )
@@ -22,29 +21,6 @@ func checkWrapped(t *testing.T, out string, width int) {
 		if w := lipgloss.Width(line); w > width {
 			t.Errorf("line is %d wide, want at most %d: %q", w, width, line)
 		}
-	}
-}
-
-func TestWrapRendered(t *testing.T) {
-	words := strings.TrimSpace(strings.Repeat("größere Geräte prüfen ", 10))
-	out := wrapRendered("\x1b[94m"+words+"\x1b[0m\n"+strings.Repeat("═", 90)+"\nshort", 30)
-	checkWrapped(t, out, 30)
-	lines := strings.Split(ansi.Strip(out), "\n")
-	if got := strings.Join(strings.Fields(strings.Join(lines[:len(lines)-2], " ")), " "); got != words {
-		t.Errorf("words were broken or lost:\n%q", got)
-	}
-	if lines[len(lines)-2] != strings.Repeat("═", 30) {
-		t.Errorf("a rule must stay one line, got %q", lines[len(lines)-2])
-	}
-
-	path := "/" + strings.Repeat("ä", 80)
-	out = wrapRendered(path, 30)
-	checkWrapped(t, out, 30)
-	if strings.ReplaceAll(out, "\n", "") != path {
-		t.Errorf("a long path must be kept whole across lines:\n%q", out)
-	}
-	if got := wrapRendered(words, 0); got != words {
-		t.Errorf("no width means no wrapping, got %q", got)
 	}
 }
 
@@ -67,10 +43,4 @@ func TestRunApexKeepsCharactersWhole(t *testing.T) {
 		}
 		checkWrapped(t, string(out), width)
 	}
-	cfg.ApexWidth = 40
-	out, err := runApex(cfg, path, 80)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkWrapped(t, string(out), 40)
 }

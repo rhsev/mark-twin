@@ -16,7 +16,6 @@ type Config struct {
 	// The apex fields are handed to the preview renderer as written; twin
 	// itself never interprets them.
 	ApexTheme              any
-	ApexWidth              any
 	ApexCodeHighlight      any
 	ApexCodeHighlightTheme any
 	Hosts                  map[string]map[string]string
@@ -30,7 +29,6 @@ type configFile struct {
 	SyncDir                string                       `yaml:"sync_dir"`
 	GlobalExcludes         *[]string                    `yaml:"global_excludes"`
 	ApexTheme              any                          `yaml:"apex_theme"`
-	ApexWidth              any                          `yaml:"apex_width"`
 	ApexCodeHighlight      any                          `yaml:"apex_code_highlight"`
 	ApexCodeHighlightTheme any                          `yaml:"apex_code_highlight_theme"`
 	Hosts                  map[string]map[string]string `yaml:"hosts"`
@@ -86,7 +84,6 @@ func LoadConfig() (*Config, error) {
 			c.GlobalExcludes = *f.GlobalExcludes
 		}
 		c.ApexTheme = f.ApexTheme
-		c.ApexWidth = f.ApexWidth
 		c.ApexCodeHighlight = f.ApexCodeHighlight
 		c.ApexCodeHighlightTheme = f.ApexCodeHighlightTheme
 		if f.Hosts != nil {

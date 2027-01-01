@@ -626,7 +626,6 @@ global_excludes:
 
 # Optional preview rendering (apex):
 # apex_theme: default
-# apex_width: 80                  # default: the width of the preview pane
 # apex_code_highlight: monokai
 # apex_code_highlight_theme: dark
 ```

@@ -111,7 +111,6 @@ order for programs and document order for jobs, pinned by
 sync_dir: /path/to/sync-files
 global_excludes: [".DS_Store", ".git/"]
 apex_theme: ralf
-apex_width: 80
 
 host: mini          # which host twin runs as
 target: book        # default sync target
