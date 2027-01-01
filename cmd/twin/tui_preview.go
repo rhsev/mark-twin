@@ -8,8 +8,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	bkexec "github.com/rhsev/matterbase/basekit/exec"
 	"github.com/rhsev/matterbase/basekit/theme"
 
@@ -73,8 +75,13 @@ func renderVia(job *twin.Job, tool func(path string) ([]byte, error)) string {
 	return string(out)
 }
 
+// apexNoWrap is wider than any line of a sync-file.
+const apexNoWrap = 10000
+
 // runApex renders path with apex, honouring the apex_* config fields;
-// width comes from the pane unless the config pins one.
+// width comes from the pane unless the config pins one. The wrapping is
+// done here: apex 1.1.65 counts bytes, so it breaks lines early and cuts an
+// umlaut or a rule character in half.
 func runApex(cfg *twin.Config, path string, width int) ([]byte, error) {
 	args := []string{path, "--plugins", "-t", "terminal256"}
 	if v := anyString(cfg.ApexTheme); v != "" {
@@ -86,14 +93,38 @@ func runApex(cfg *twin.Config, path string, width int) ([]byte, error) {
 	if v := anyString(cfg.ApexCodeHighlightTheme); v != "" {
 		args = append(args, "--code-highlight-theme", v)
 	}
-	w := anyString(cfg.ApexWidth)
-	if w == "" && width > 0 {
-		w = strconv.Itoa(width)
+	if v := anyString(cfg.ApexWidth); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			width = n
+		}
 	}
-	if w != "" {
-		args = append(args, "--width", w)
+	args = append(args, "--width", strconv.Itoa(apexNoWrap))
+	out, err := bkexec.Run(context.Background(), 10*time.Second, withTermEnv(), "apex", args...)
+	if err != nil {
+		return nil, err
 	}
-	return bkexec.Run(context.Background(), 10*time.Second, withTermEnv(), "apex", args...)
+	return []byte(wrapRendered(string(out), width)), nil
+}
+
+// wrapRendered wraps rendered text to width at word boundaries. Rules and
+// table rows are cut instead, a wrapped one is unreadable.
+func wrapRendered(text string, width int) string {
+	if width <= 0 {
+		return text
+	}
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if lipgloss.Width(line) <= width {
+			continue
+		}
+		first, _ := utf8.DecodeRuneInString(ansi.Strip(line))
+		if first >= 0x2500 && first <= 0x257F { // box drawing
+			lines[i] = ansi.Truncate(line, width, "")
+		} else {
+			lines[i] = lipgloss.Wrap(line, width, "")
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // anyString renders an untyped config value as apex would expect it.
